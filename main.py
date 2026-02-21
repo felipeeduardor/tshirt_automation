@@ -14,7 +14,6 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR = Path(__file__).parent / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
 
-# Estado da sessão
 state = {
     "art_path": None,
     "job_name": "pedido_001",
@@ -25,11 +24,147 @@ state = {
 
 CSS = """
 <style>
-body { background: #0f0f1a; }
-.main-card { background: #1a1a2e; border-radius: 12px; }
-.section-title { color: #8234E9; font-weight: bold; font-size: 1.1rem; }
-.status-ok { color: #4ade80; }
-.status-err { color: #f87171; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+  * { font-family: 'Inter', sans-serif; }
+
+  body {
+    background: linear-gradient(135deg, #0d0d1a 0%, #1a0a2e 100%);
+    min-height: 100vh;
+  }
+
+  .page-title {
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #a855f7, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+  }
+
+  .page-subtitle {
+    color: #6b7280;
+    font-size: 0.95rem;
+    text-align: center;
+    margin-top: -8px;
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+  }
+
+  .step-card {
+    background: #12122a;
+    border: 1px solid #2a2a4a;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .step-card:hover {
+    border-color: #6366f1;
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #a855f7, #6366f1);
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: white;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+
+  .step-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    letter-spacing: 0.3px;
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #2a2a4a;
+  }
+
+  .status-ok {
+    color: #4ade80;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .status-err {
+    color: #f87171;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .status-warn {
+    color: #fbbf24;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #a855f7, #6366f1) !important;
+    color: white !important;
+    font-weight: 700 !important;
+    font-size: 1rem !important;
+    border-radius: 10px !important;
+    padding: 10px 28px !important;
+    border: none !important;
+    letter-spacing: 0.3px;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-success {
+    background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+    color: white !important;
+    font-weight: 700 !important;
+    font-size: 1rem !important;
+    border-radius: 10px !important;
+    padding: 10px 28px !important;
+    border: none !important;
+  }
+
+  .export-box {
+    background: #0d1f0d;
+    border: 1px solid #166534;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.88rem;
+    color: #4ade80;
+    font-family: monospace;
+    white-space: pre-wrap;
+    line-height: 1.7;
+  }
+
+  .mockup-container {
+    border: 2px solid #2a2a4a;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 16px;
+    background: #0d0d1a;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid #2a2a4a;
+    margin: 0;
+  }
+
+  .q-field__label { color: #94a3b8 !important; }
+  .q-field__native { color: #e2e8f0 !important; }
 </style>
 """
 
@@ -43,64 +178,71 @@ def hex_to_rgb(hex_color: str) -> tuple:
 def index():
     ui.add_head_html(CSS)
 
-    with ui.column().classes("w-full items-center q-pa-md"):
-        ui.label("Automação Gráfica — Camisetas").classes("text-h5 text-white q-mb-md")
+    with ui.column().classes("w-full items-center q-pa-lg").style("max-width: 780px; margin: 0 auto;"):
 
-        with ui.card().classes("main-card w-full q-pa-lg"):
+        # ── HEADER ──────────────────────────────────────────────────────
+        ui.html('<div class="page-title">Automação de Camisetas</div>')
+        ui.html('<div class="page-subtitle">Upload · Aplicar Arte · Gerar Mockup · Exportar</div>')
 
-            # ── 1. DADOS DO PEDIDO ──────────────────────────────────────
-            ui.label("1. Dados do Pedido").classes("section-title")
-            ui.separator().classes("q-mb-sm")
-
-            with ui.row().classes("w-full q-gutter-md q-mb-md"):
+        # ── STEP 1 — DADOS DO PEDIDO ─────────────────────────────────────
+        with ui.element("div").classes("step-card w-full"):
+            with ui.row().classes("items-center q-mb-md").style("border-bottom:1px solid #2a2a4a; padding-bottom:12px; gap:10px;"):
+                ui.html('<span class="step-badge">1</span>')
+                ui.label("Dados do Pedido").style("font-size:1.1rem; font-weight:700; color:#e2e8f0;")
+            with ui.row().classes("w-full q-gutter-md"):
                 job_input = ui.input(
                     label="Nome do pedido",
                     value=state["job_name"],
                     placeholder="ex: pedido_001",
-                ).classes("col-grow")
+                ).classes("col-grow").style("color:#e2e8f0")
 
                 color_input = ui.color_input(
                     label="Cor da camiseta",
                     value="#ffffff",
                 ).classes("col-auto")
 
-            # ── 2. UPLOAD DA ARTE ────────────────────────────────────────
-            ui.label("2. Upload da Arte").classes("section-title q-mt-md")
-            ui.separator().classes("q-mb-sm")
+        # ── STEP 2 — UPLOAD ───────────────────────────────────────────────
+        with ui.element("div").classes("step-card w-full"):
+            with ui.row().classes("items-center q-mb-md").style("border-bottom:1px solid #2a2a4a; padding-bottom:12px; gap:10px;"):
+                ui.html('<span class="step-badge">2</span>')
+                ui.label("Upload da Arte").style("font-size:1.1rem; font-weight:700; color:#e2e8f0;")
 
-            art_status = ui.label("Nenhuma arte carregada").classes("status-err")
+            art_status = ui.label("Nenhuma arte carregada").classes("status-err q-mb-sm")
             art_preview = ui.image().classes("q-mt-sm").style(
-                "max-height:200px; display:none"
+                "max-height:220px; border-radius:8px; display:none"
             )
 
-            def handle_upload(e: events.UploadEventArguments):
-                ext = Path(e.name).suffix.lower()
+            async def handle_upload(e: events.UploadEventArguments):
+                ext = Path(e.file.name).suffix.lower()
                 if ext not in [".png", ".jpg", ".jpeg", ".webp"]:
                     ui.notify("Formato inválido. Use PNG ou JPG.", type="negative")
                     return
-                dest = UPLOAD_DIR / e.name
+                dest = UPLOAD_DIR / e.file.name
                 with open(dest, "wb") as f:
-                    f.write(e.content.read())
+                    f.write(await e.file.read())
                 state["art_path"] = dest
-                art_status.set_text(f"Arte carregada: {e.name}").classes(
-                    remove="status-err", add="status-ok"
-                )
-                art_preview.set_source(f"/uploads/{e.name}")
+                art_status.set_text(f"✔  Arte carregada: {e.file.name}")
+                art_status.classes(remove="status-err", add="status-ok")
+                art_preview.set_source(f"/uploads/{e.file.name}")
                 art_preview.style("display:block")
                 ui.notify("Arte carregada com sucesso!", type="positive")
 
             ui.upload(
-                label="Selecionar arte (PNG/JPG)",
+                label="Selecionar arte (PNG / JPG / WEBP)",
                 on_upload=handle_upload,
                 auto_upload=True,
             ).classes("w-full")
 
-            # ── 3. PROCESSAR ─────────────────────────────────────────────
-            ui.label("3. Processar").classes("section-title q-mt-md")
-            ui.separator().classes("q-mb-sm")
+        # ── STEP 3 — PROCESSAR ───────────────────────────────────────────
+        with ui.element("div").classes("step-card w-full"):
+            with ui.row().classes("items-center q-mb-md").style("border-bottom:1px solid #2a2a4a; padding-bottom:12px; gap:10px;"):
+                ui.html('<span class="step-badge">3</span>')
+                ui.label("Gerar Arte + Mockup").style("font-size:1.1rem; font-weight:700; color:#e2e8f0;")
 
-            process_status = ui.label("").classes("q-mb-sm")
-            mockup_img = ui.image().classes("q-mt-sm w-full").style("display:none")
+            process_status = ui.label("Aguardando processamento...").classes("status-err q-mb-md")
+            mockup_container = ui.element("div").classes("mockup-container w-full").style("display:none")
+            with mockup_container:
+                mockup_img = ui.image().classes("w-full")
 
             def process():
                 if not state["art_path"]:
@@ -110,46 +252,44 @@ def index():
                 state["job_name"] = job_input.value.strip() or "pedido_001"
                 state["shirt_color"] = hex_to_rgb(color_input.value)
 
-                process_status.set_text("Processando...").classes("text-yellow-400")
+                process_status.set_text("⏳  Processando...")
+                process_status.classes(remove="status-err status-ok", add="status-warn")
 
                 try:
-                    # Aplicar arte nas peças
                     state["piece_paths"] = apply_art_to_all(
                         art_path=state["art_path"],
                         shirt_color=state["shirt_color"],
                         job_name=state["job_name"],
                     )
 
-                    # Gerar mockup
                     state["mockup_path"] = generate_mockup(
                         piece_paths=state["piece_paths"],
                         job_name=state["job_name"],
                     )
 
-                    process_status.set_text("Processado com sucesso!").classes(
-                        remove="text-yellow-400", add="status-ok"
-                    )
+                    process_status.set_text("✔  Mockup gerado com sucesso!")
+                    process_status.classes(remove="status-warn status-err", add="status-ok")
 
-                    mockup_src = f"/output/{state['mockup_path'].name}"
-                    mockup_img.set_source(mockup_src)
-                    mockup_img.style("display:block")
+                    mockup_img.set_source(f"/output/{state['mockup_path'].name}")
+                    mockup_container.style("display:block")
                     ui.notify("Mockup gerado!", type="positive")
 
                 except Exception as ex:
-                    process_status.set_text(f"Erro: {ex}").classes(
-                        remove="text-yellow-400", add="status-err"
-                    )
-                    ui.notify(f"Erro ao processar: {ex}", type="negative")
+                    process_status.set_text(f"✖  Erro: {ex}")
+                    process_status.classes(remove="status-warn status-ok", add="status-err")
+                    ui.notify(f"Erro: {ex}", type="negative")
 
-            ui.button("Gerar Arte + Mockup", on_click=process, icon="auto_fix_high").classes(
-                "bg-purple-700 text-white q-mb-md"
-            )
+            ui.button("Gerar Arte + Mockup", on_click=process).classes("btn-primary")
 
-            # ── 4. EXPORTAR ──────────────────────────────────────────────
-            ui.label("4. Exportar Arquivos").classes("section-title q-mt-md")
-            ui.separator().classes("q-mb-sm")
+        # ── STEP 4 — EXPORTAR ─────────────────────────────────────────────
+        with ui.element("div").classes("step-card w-full"):
+            with ui.row().classes("items-center q-mb-md").style("border-bottom:1px solid #2a2a4a; padding-bottom:12px; gap:10px;"):
+                ui.html('<span class="step-badge">4</span>')
+                ui.label("Exportar Arquivos").style("font-size:1.1rem; font-weight:700; color:#e2e8f0;")
 
-            export_info = ui.label("Processe primeiro para exportar.").classes("text-grey-5")
+            export_box = ui.element("div").style("display:none")
+            with export_box:
+                export_label = ui.html("")
 
             def export():
                 if not state["piece_paths"]:
@@ -166,29 +306,28 @@ def index():
                     if Path(f).exists():
                         shutil.copy(f, export_dir / Path(f).name)
 
-                info_lines = [f"Exportado para: output/{state['job_name']}/"]
+                lines = [f"📁 output/{state['job_name']}/"]
                 for piece, path in state["piece_paths"].items():
-                    info_lines.append(f"  • {piece}: {Path(path).name}")
+                    lines.append(f"   • {piece}: {Path(path).name}")
                 if state["mockup_path"]:
-                    info_lines.append(f"  • mockup: {state['mockup_path'].name}")
+                    lines.append(f"   • mockup: {state['mockup_path'].name}")
 
-                export_info.set_text("\n".join(info_lines)).classes(
-                    remove="text-grey-5", add="status-ok"
+                export_label.set_content(
+                    f'<div class="export-box">' + "\n".join(lines) + "</div>"
                 )
+                export_box.style("display:block")
                 ui.notify("Arquivos exportados com sucesso!", type="positive")
 
-            ui.button("Exportar Arquivos Finais", on_click=export, icon="download").classes(
-                "bg-green-700 text-white"
-            )
+            ui.button("Exportar Arquivos Finais", on_click=export).classes("btn-success")
 
 
-app = ui.run(
+# Servir arquivos estáticos
+from nicegui import app as nicegui_app
+nicegui_app.add_static_files("/uploads", str(UPLOAD_DIR))
+nicegui_app.add_static_files("/output", str(OUTPUT_DIR))
+
+ui.run(
     title="Automação Gráfica — Camisetas",
     port=8081,
     storage_secret="tshirt_secret_key",
 )
-
-# Servir arquivos de upload e output
-from nicegui import app as nicegui_app
-nicegui_app.add_static_files("/uploads", str(UPLOAD_DIR))
-nicegui_app.add_static_files("/output", str(OUTPUT_DIR))
