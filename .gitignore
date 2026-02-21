@@ -1,0 +1,19 @@
+# Dependências
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# Arquivos gerados em runtime
+uploads/
+output/
+templates/
+
+# NiceGUI storage
+.nicegui/
+
+# Ambiente
+.env
+*.env
